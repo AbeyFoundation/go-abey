@@ -18,6 +18,7 @@
 package tracers
 
 import (
+	"sort"
 	"strings"
 	"unicode"
 
@@ -36,10 +37,20 @@ func camel(str string) string {
 	return strings.Join(pieces, "")
 }
 
+// disabled lists bundled tracers that are not exposed. evmdisTracer keeps a
+// copy of every opcode and call input, so a crafted transaction can make it
+// use unbounded memory; upstream geth dropped it as well.
+var disabled = map[string]bool{
+	"evmdisTracer": true,
+}
+
 // init retrieves the JavaScript transaction tracers included in go-ethereum.
 func init() {
 	for _, file := range tracers.AssetNames() {
 		name := camel(strings.TrimSuffix(file, ".js"))
+		if disabled[name] {
+			continue
+		}
 		all[name] = string(tracers.MustAsset(file))
 	}
 }
@@ -50,4 +61,20 @@ func tracer(name string) (string, bool) {
 		return tracer, true
 	}
 	return "", false
+}
+
+// IsBuiltin reports whether name is one of the built-in JavaScript tracers.
+func IsBuiltin(name string) bool {
+	_, ok := all[name]
+	return ok
+}
+
+// Builtins returns the names of the built-in JavaScript tracers, sorted.
+func Builtins() []string {
+	names := make([]string, 0, len(all))
+	for name := range all {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
 }
