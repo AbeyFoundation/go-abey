@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"io/ioutil"
 	"runtime"
+	"strings"
 	"sync"
 	"time"
 
@@ -45,6 +46,10 @@ const (
 	// defaultTraceTimeout is the amount of time a single transaction can execute
 	// by default before being forcefully aborted.
 	defaultTraceTimeout = 5 * time.Second
+
+	// maxTraceTimeout caps the per-transaction timeout a caller can request, so
+	// a single trace request cannot hold a CPU core for an arbitrary time.
+	maxTraceTimeout = 10 * time.Second
 
 	// defaultTraceReexec is the number of blocks the tracer is willing to go back
 	// and reexecute to produce missing historical state necessary to run a specific
@@ -128,6 +133,9 @@ func (api *PrivateDebugAPI) TraceChain(ctx context.Context, start, end rpc.Block
 // executes all the transactions contained within. The return value will be one item
 // per transaction, dependent on the requestd tracer.
 func (api *PrivateDebugAPI) traceChain(ctx context.Context, start, end *types.Block, config *TraceConfig) (*rpc.Subscription, error) {
+	if err := validateTraceConfig(config); err != nil {
+		return nil, err
+	}
 	// Tracing a chain is a **long** operation, only do with subscriptions
 	notifier, supported := rpc.NotifierFromContext(ctx)
 	if !supported {
@@ -381,6 +389,9 @@ func (api *PrivateDebugAPI) TraceBlock(ctx context.Context, blob []byte, config 
 // TraceBlockFromFile returns the structured logs created during the execution of
 // EVM and returns them as a JSON object.
 func (api *PrivateDebugAPI) TraceBlockFromFile(ctx context.Context, file string, config *TraceConfig) ([]*txTraceResult, error) {
+	if err := validateTraceConfig(config); err != nil {
+		return nil, err
+	}
 	blob, err := ioutil.ReadFile(file)
 	if err != nil {
 		return nil, fmt.Errorf("could not read file: %v", err)
@@ -392,6 +403,9 @@ func (api *PrivateDebugAPI) TraceBlockFromFile(ctx context.Context, file string,
 // executes all the transactions contained within. The return value will be one item
 // per transaction, dependent on the requestd tracer.
 func (api *PrivateDebugAPI) traceBlock(ctx context.Context, block *types.Block, config *TraceConfig) ([]*txTraceResult, error) {
+	if err := validateTraceConfig(config); err != nil {
+		return nil, err
+	}
 	// Create the parent state database
 	if err := api.abey.engine.VerifyHeader(api.abey.blockchain, block.Header()); err != nil {
 		return nil, err
@@ -539,6 +553,9 @@ func (api *PrivateDebugAPI) computeStateDB(block *types.Block, reexec uint64) (*
 // TraceTransaction returns the structured logs created during the execution of EVM
 // and returns them as a JSON object.
 func (api *PrivateDebugAPI) TraceTransaction(ctx context.Context, hash common.Hash, config *TraceConfig) (interface{}, error) {
+	if err := validateTraceConfig(config); err != nil {
+		return nil, err
+	}
 	// Retrieve the transaction and assemble its EVM context
 	tx, blockHash, _, index := rawdb.ReadTransaction(api.abey.ChainDb(), hash)
 	if tx == nil {
@@ -556,6 +573,37 @@ func (api *PrivateDebugAPI) TraceTransaction(ctx context.Context, hash common.Ha
 	return api.traceTx(ctx, msg, vmctx, statedb, config)
 }
 
+// validateTraceConfig rejects an unsupported tracer or timeout up front, before
+// any state is regenerated or blocks are replayed.
+func validateTraceConfig(config *TraceConfig) error {
+	if config == nil || config.Tracer == nil {
+		return nil
+	}
+	_, err := jsTracerTimeout(config)
+	return err
+}
+
+// jsTracerTimeout validates a JavaScript tracer request and returns the
+// timeout to apply. Only built-in tracers are accepted: running caller-supplied
+// JavaScript would let any caller of the debug API execute arbitrary code and
+// exhaust node memory or CPU. Requested timeouts are capped at maxTraceTimeout.
+func jsTracerTimeout(config *TraceConfig) (time.Duration, error) {
+	if !tracers.IsBuiltin(*config.Tracer) {
+		return 0, fmt.Errorf("unsupported tracer, only built-in tracers are allowed: %s", strings.Join(tracers.Builtins(), ", "))
+	}
+	timeout := defaultTraceTimeout
+	if config.Timeout != nil {
+		var err error
+		if timeout, err = time.ParseDuration(*config.Timeout); err != nil {
+			return 0, err
+		}
+	}
+	if timeout > maxTraceTimeout {
+		timeout = maxTraceTimeout
+	}
+	return timeout, nil
+}
+
 // traceTx configures a new tracer according to the provided configuration, and
 // executes the given message in the provided environment. The return value will
 // be tracer dependent.
@@ -567,12 +615,9 @@ func (api *PrivateDebugAPI) traceTx(ctx context.Context, message core.Message, v
 	)
 	switch {
 	case config != nil && config.Tracer != nil:
-		// Define a meaningful timeout of a single transaction trace
-		timeout := defaultTraceTimeout
-		if config.Timeout != nil {
-			if timeout, err = time.ParseDuration(*config.Timeout); err != nil {
-				return nil, err
-			}
+		timeout, err := jsTracerTimeout(config)
+		if err != nil {
+			return nil, err
 		}
 		// Constuct the JavaScript tracer to execute with
 		if tracer, err = tracers.New(*config.Tracer); err != nil {

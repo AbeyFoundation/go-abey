@@ -1,0 +1,18 @@
+{
+  "AND": 1,
+  "CALLDATALOAD": 1,
+  "CALLDATASIZE": 1,
+  "DIV": 1,
+  "DUP1": 6,
+  "DUP2": 1,
+  "EQ": 6,
+  "ISZERO": 1,
+  "JUMPDEST": 1,
+  "JUMPI": 7,
+  "MSTORE": 1,
+  "PUSH1": 4,
+  "PUSH2": 7,
+  "PUSH29": 1,
+  "PUSH4": 7,
+  "REVERT": 1
+}
