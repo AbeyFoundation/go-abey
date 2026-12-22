@@ -26,13 +26,13 @@ import (
 	"strconv"
 
 	"github.com/AbeyFoundation/go-abey/crypto"
+	"github.com/AbeyFoundation/go-abey/internal/reexec"
 	"github.com/AbeyFoundation/go-abey/log"
 	"github.com/AbeyFoundation/go-abey/node"
 	"github.com/AbeyFoundation/go-abey/p2p"
 	"github.com/AbeyFoundation/go-abey/p2p/enode"
 	"github.com/AbeyFoundation/go-abey/p2p/enr"
 	"github.com/AbeyFoundation/go-abey/rpc"
-	"github.com/docker/docker/pkg/reexec"
 )
 
 // Node represents a node in a simulation network which is created by a
