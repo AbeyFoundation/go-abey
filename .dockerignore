@@ -1,0 +1,15 @@
+# Keep .git: the build embeds the commit hash into the binary.
+
+# Local build output and tooling
+build/bin
+build/_workspace
+
+# Local node data and logs
+data
+*.log
+
+# Editor, OS and assistant settings (may hold local secrets)
+.idea
+.vscode
+.claude
+.DS_Store
