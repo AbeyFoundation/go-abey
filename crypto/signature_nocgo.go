@@ -75,6 +75,11 @@ func Sign(hash []byte, prv *ecdsa.PrivateKey) ([]byte, error) {
 	if prv.Curve != btcec.S256() {
 		return nil, fmt.Errorf("private key curve is not secp256k1")
 	}
+	// Reject keys outside (0, 2^256): SetByteSlice would silently truncate
+	// longer scalars and D.Bytes() drops the sign.
+	if prv.D == nil || prv.D.Sign() <= 0 || prv.D.BitLen() > 256 {
+		return nil, fmt.Errorf("invalid private key")
+	}
 	// ecdsa.PrivateKey -> btcec.PrivateKey
 	var priv btcec.PrivateKey
 	if overflow := priv.Key.SetByteSlice(prv.D.Bytes()); overflow || priv.Key.IsZero() {

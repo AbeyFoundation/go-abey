@@ -98,3 +98,23 @@ func TestCompressPubkey(t *testing.T) {
 		t.Error("expected error for uncompressed input")
 	}
 }
+
+// TestSignInvalidKey covers keys both implementations reject. (The cgo signer
+// accepts a negative D by signing with |D|; key decoders never produce one.)
+func TestSignInvalidKey(t *testing.T) {
+	key, err := HexToECDSA(testKeyHex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, d := range map[string]*big.Int{
+		"zero":     new(big.Int),
+		"order":    new(big.Int).Set(secp256k1N),
+		"oversize": new(big.Int).Lsh(big.NewInt(1), 300),
+	} {
+		bad := *key
+		bad.D = d
+		if _, err := Sign(testmsg, &bad); err == nil {
+			t.Errorf("%s: expected error for invalid private key", name)
+		}
+	}
+}
