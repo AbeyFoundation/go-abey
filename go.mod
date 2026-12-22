@@ -1,6 +1,6 @@
 module github.com/AbeyFoundation/go-abey
 
-go 1.22.0
+go 1.26.0
 
 replace gopkg.in/fatih/set.v0 v0.2.1 => github.com/loinfish/set v0.0.1
 
@@ -37,9 +37,9 @@ require (
 	github.com/stretchr/testify v1.10.0
 	github.com/syndtr/goleveldb v1.0.0
 	github.com/tendermint/go-amino v0.12.0
-	golang.org/x/crypto v0.33.0
-	golang.org/x/net v0.34.0
-	golang.org/x/sys v0.30.0
+	golang.org/x/crypto v0.62.0
+	golang.org/x/net v0.65.0
+	golang.org/x/sys v0.51.0
 	gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c
 	gopkg.in/fatih/set.v0 v0.2.1 // 27c40922c40b43fe04554d8223a402af3ea333f3
 	gopkg.in/karalabe/cookiejar.v2 v2.0.0-20150724131613-8dcd6a7f4951
@@ -50,6 +50,7 @@ require (
 require (
 	github.com/btcsuite/btcd/btcec/v2 v2.4.0
 	github.com/gofrs/flock v0.8.1
+	golang.org/x/crypto/openpgp v0.1.0-deprecated
 )
 
 require (
@@ -79,8 +80,8 @@ require (
 	github.com/nsf/termbox-go v1.1.0 // indirect
 	github.com/pmezard/go-difflib v1.0.0 // indirect
 	github.com/rogpeppe/go-internal v1.6.1 // indirect
-	golang.org/x/term v0.29.0 // indirect
-	golang.org/x/text v0.22.0 // indirect
+	golang.org/x/term v0.49.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	google.golang.org/protobuf v1.36.2 // indirect
 	gopkg.in/sourcemap.v1 v1.0.5 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
