@@ -1,7 +1,7 @@
 # Build Gabey in a stock Go builder container
-FROM golang:1.22.12-alpine3.21 AS construction
+FROM golang:1.26.12-alpine3.25 AS construction
 
-RUN apk add --no-cache git make gcc musl-dev~1.2.5 linux-headers
+RUN apk add --no-cache git make gcc musl-dev~1.2.6 linux-headers
 
 ADD . /abey
 RUN cd /abey && go mod tidy && make gabey

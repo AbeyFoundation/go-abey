@@ -160,12 +160,19 @@ func wsDialContext(ctx context.Context, config *websocket.Config) (*websocket.Co
 	if err != nil {
 		return nil, err
 	}
+	// NewClient ignores the context, so bound the handshake with the context
+	// deadline. Otherwise a server that stalls after a rejected upgrade can
+	// block the dial past its deadline.
+	if deadline, ok := ctx.Deadline(); ok {
+		conn.SetDeadline(deadline)
+	}
 	ws, err := websocket.NewClient(config, conn)
 	if err != nil {
 		conn.Close()
 		return nil, err
 	}
-	return ws, err
+	conn.SetDeadline(time.Time{})
+	return ws, nil
 }
 
 var wsPortMap = map[string]string{"ws": "80", "wss": "443"}
